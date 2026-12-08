@@ -24,7 +24,7 @@ The stories (`src/comp_stories.cpp`) hold every creative decision; the composito
 | Composite, Apple hardware HEVC | n/a | **40-46 s** (about 85-98 frames per second, about 21 s of CPU in total) |
 | End to end, including scene setup | about 49-55 min | **about 65-100 s** |
 
-Synthetic demo (18 s film, including data and layers): draft (960x540) 2.9 s, review (1280x720) 5.8 s, final (1920x1080, x264 slow) 17 s.
+Synthetic demo (18 s film, including data and layers): draft (960x540) 2.9 s, review (1280x720) 5.8 s, final (1920x1080, x264 slow) 17 s. Measured again on 0.3.0 (macOS 15.7.9): 3.0 s, 6.0 s and 19.3-19.7 s.
 
 **Parity.** The C++ compositor matches my earlier Python implementation on 11 Poudre frames and 7 demo frames at 66 dB PSNR or better (mean difference under 0.002/255), including the firework frames.
 That Python version matched the original CPU compositor to within 1/255 on sky and sun frames and within 0.3-0.6% total light on firework frames (spark edges differ by up to a pixel).
@@ -50,11 +50,27 @@ Layers vs rayrender: ambient and sun within a few percent; near sphere lights me
 | 16 samples per pixel | 7.0 frames a second | **70** |
 | 96 samples per pixel | 4.5 | **14** |
 
-(Both without the video encoder. The finished 40 s film takes 17 s.) At 16 samples the noise is 1.9 levels out of 255 (root mean square, against 2,048 samples, measured at 960 x 540).
+(Both without the video encoder.) At 16 samples the noise is 1.9 levels out of 255 (root mean square, against 2,048 samples, measured at 960 x 540).
+
+The finished films, with the encoder (the default 40 s tour of the same block, 16 samples per pixel, 30 frames a second):
+
+| `quality` | size | time | file |
+|---|---|---|---|
+| `"final"` | 1920 x 1080 | 17 s (71 frames a second) | 20 MB |
+| `"2k"` | 2560 x 1440 | 30 s (41 frames a second) | 32 MB |
+
+2K is where I stop. 4K has four times the pixels of 1080p, and I have not timed it here; `sr_film()` prints a warning if you ask for it. With the place already loaded, `sr_photo()` takes 0.7 s for a 1080p still at 256 samples, and `sr_world()` 0.4 s for a 1.2 MB page.
 
 `sr_world()` path traces the light once instead of for every frame. For each point on the land it stores three numbers: how much sky it sees, and when in the day the sun first and last reaches it. The browser does the rest. Limits: a spot that the sun reaches twice in a day keeps only its longer stretch; light bounced between slopes is approximated; heights are thinned to about 384 points a side, so edges are softer than in a film. The page needs WebGL 2 and a browser from 2023 or later.
 
+## Fixed in 0.3
+- **Memory.** Metal hands back its command buffers (and every buffer they hold) autoreleased, and R never drains an autorelease pool. So 0.2.0 grew by more than 100 MB on every 1080p render call, however often R's own memory was freed: two long renders once reached 141 GB each. Every GPU call now runs inside its own pool, at no cost in speed, and memory stays flat ([#4](https://github.com/matthewross07/sonic_ray/issues/4)).
+- **Errors.** If the GPU cannot finish a command buffer, the call stops with an R error. Before, it returned black frames.
+- **Noise that sticks to the screen.** `sr_render_light_layers(seed = )` changes the noise pattern: pass the frame number when the camera moves ([#2](https://github.com/matthewross07/sonic_ray/issues/2)).
+- **River mask and sky.** `sr_upload_mesh(river = )` fills `aovs$riv`, which was always zero ([#5](https://github.com/matthewross07/sonic_ray/issues/5)); `sky_high`, `sky_low` and `ambient_intensity` set the sky of the ambient layer, which was fixed at the night blue of the Poudre film ([#6](https://github.com/matthewross07/sonic_ray/issues/6)). The defaults render the same as 0.2.0.
+
 ## Known gaps
+- The terrain texture has no mipmaps, so a large texture can shimmer in the distance when the camera moves ([#3](https://github.com/matthewross07/sonic_ray/issues/3)).
 - 0.3 was tested on one Mac, and its web pages in one Chromium browser, at desktop size and at an emulated phone size; not on a real phone, Safari or Firefox.
 - Sphere lights only; one GPU; up to 3 spark parameters; no glossy materials. Water is a flat dielectric volume with absorption and single scattering (`docs/WATER.md`, only for films where water is the subject).
 - Treat rayrender as the reference: our path tracer differs from it along shadow edges and in indirect fill; bounces add only 1-2% on the Poudre terrain.

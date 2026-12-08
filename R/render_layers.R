@@ -19,7 +19,7 @@
 #' @param sky_high,sky_low Linear RGB of the sky straight up and straight down; the ambient layer blends between them. The default is the night blue of the Poudre film.
 #' @param ambient_intensity,ambient_clamp Brightness of the sky, and the per-sample clamp of the ambient layer.
 #' @param seed Noise pattern. Keep one value for a still camera; pass the frame number for a moving one, or the noise sticks to the screen.
-#' @param out_dir Optional directory to write `.f32` layer files compatible with `02_compose_video.py`.
+#' @param out_dir Optional directory to write the `.f32` layer files that [sr_compose()] reads.
 #' @export
 sr_render_light_layers <- function(
   gpu_scene,

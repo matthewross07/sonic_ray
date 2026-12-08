@@ -1,5 +1,5 @@
 # sonicray
-> Metal GPU path tracing + GPU compositor for light-layer films (Apple Silicon, R + C++ + Metal). GPL-3. I built it with Claude Sonnet 5.5 and Opus 5.5; I am inspired by Tyler Morgan-Wall's rayrender and rayshader.
+> Path-traced daylight films and web pages of any place on Earth, plus Metal GPU path tracing + a GPU compositor for light-layer films (Apple Silicon, R + C++ + Metal). GPL-3. I built it with Claude (Sonnet 5.5, Opus 5.5, Fable 5.2); I am inspired by Tyler Morgan-Wall's rayrender and rayshader.
 
 Start here, in this order:
 - [AGENTS.md](AGENTS.md): briefing for AI assistants: questions to ask the user, settled decisions, pitfalls, commands
@@ -8,5 +8,7 @@ Start here, in this order:
 - [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md): design, measurements, known gaps
 - [docs/WATER.md](docs/WATER.md): 3D water volume: ONLY when the water itself is the subject; map-feature rivers use the albedo and river mask
 - [docs/MUSIC_WITH_SONIC_PI.md](docs/MUSIC_WITH_SONIC_PI.md): optional soundtrack with Sonic Pi (outside the package)
+- [NEWS.md](NEWS.md): what changed in each version (0.3.0 fixes a large memory leak: check `packageVersion("sonicray")`)
 - [AI_ATTRIBUTION.md](AI_ATTRIBUTION.md): what AI did and what was verified
 Commands (R): any place on Earth: `sr_place()`, then `sr_world()` (web page), `sr_film()`, `sr_photo()`; `sr_terrain()`, `sr_tour()`, `sr_critique()`. Light-layer films: `sr_doctor()`, `sr_intake()`, `sr_demo()`, `sr_sheet()`, `sr_still()`, `sr_compose()`, `sr_presets()`.
+Never render in 4K unless the user asks for it by name: `quality = "2k"` (2560x1440) is the limit.

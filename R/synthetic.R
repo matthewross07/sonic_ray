@@ -4,7 +4,7 @@
 # sonicray/R/synthetic.R
 # SYNTHETIC demo data: invented terrain, invented sensors, invented samples.
 # Nothing here is a real place or a real measurement. It exists so that a new user (or an AI assistant) can run the whole
-# pipeline in about a minute with no external data. To use real data see docs/BRING_YOUR_OWN_DATA.md.
+# pipeline in a few seconds with no external data. To use real data see docs/BRING_YOUR_OWN_DATA.md.
 # ==============================================================================
 
 smoothstep <- function(e0, e1, x) { t <- pmin(pmax((x - e0) / (e1 - e0), 0), 1); t * t * (3 - 2 * t) }

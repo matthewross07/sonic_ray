@@ -16,5 +16,5 @@
 \item{sky_high,sky_low}{Linear RGB of the sky straight up and straight down; the ambient layer blends between them. The default is the night blue of the Poudre film.}
 \item{ambient_intensity,ambient_clamp}{Brightness of the sky, and the per-sample clamp of the ambient layer.}
 \item{seed}{Noise pattern. Keep one value for a still camera; pass the frame number for a moving one, or the noise sticks to the screen.}
-\item{out_dir}{Optional directory to write `.f32` layer files compatible with `02_compose_video.py`.}
+\item{out_dir}{Optional directory to write the `.f32` layer files that [sr_compose()] reads.}
 }

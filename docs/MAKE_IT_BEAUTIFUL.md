@@ -11,11 +11,13 @@ A path tracer makes almost anything look expensive, including a boring film. The
 - **Keep the sun low.** The hours after sunrise and before sunset show the shape of the land. Noon flattens it.
 - **Light from the side or behind,** not from over the camera's shoulder.
 - **Go darker than feels right.** Warm sun, cool shadows, and a lot of empty dark around the subject.
+- **Keep the cut sides of the block in shade.** Stand on the far side of the land from the sun. A sunlit side is a big orange slab, and the eye goes straight to it.
 
 ## Motion
 - **Drift, don't fly.** Turn 15 to 60 degrees over the whole film. Never cut, jerk or stop.
 - **Change slowly.** Fades take about a second. The change that matters takes three to eight.
 - **Open on the land alone, and hold the last picture** for about six seconds.
+- **A loop has no cut.** Start before sunrise, end after sunset, and dissolve the end into the start. `tools/readme_film.R` does this for the film at the top of the README.
 
 ## Colour and words
 - **A colour means one thing,** all the way through. Three is plenty.

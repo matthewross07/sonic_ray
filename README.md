@@ -1,7 +1,12 @@
 # sonicray
 
-**Metal GPU path tracing and compositing of light-layer films, for Apple Silicon Macs.**
-Render each light once on the GPU, then re-time, re-colour and re-cut the film in seconds.
+**Path-traced films and web pages of any place on Earth, and films of sensor networks made of light, for Apple Silicon Macs.**
+Three lines of R for a real place in daylight. For many lights, render each one once on the GPU, then re-time, re-colour and re-cut the film in seconds.
+
+<p align="center"><img src="docs/media/grand_canyon.webp" width="800" alt="A block of the Grand Canyon, cut out of the Earth and floating in the dark. First light catches the rims, the day crosses the canyon, and the last light fades."></p>
+<p align="center"><sub><b>Real data.</b> One day of light over 18 km of the Grand Canyon, in 12 seconds, from <code>sr_place()</code> and <code>sr_film()</code>. It renders in under 10 s on an M4 Pro. Heights are drawn 1.1 times taller than life.
+<a href="docs/media/grand_canyon.mp4">Full-quality mp4</a> · <a href="tools/readme_film.R">the script</a><br>
+Elevation: Terrain Tiles by Mapzen and others, including USGS 3DEP, SRTM and GMTED2010 (<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">full list</a>). Image: <a href="https://cloudless.eox.at">EOxCloudless</a> by EOX IT Services GmbH, contains modified Copernicus Sentinel data 2016, CC BY 4.0, recoloured.</sub></p>
 
 > **I am inspired by Tyler Morgan-Wall.** This project is my attempt to follow in the footsteps of [Tyler Morgan-Wall](https://github.com/tylermorganwall)'s
 > [rayshader](https://github.com/tylermorganwall/rayshader) and [rayrender](https://github.com/tylermorganwall/rayrender), which made path-traced 3D maps and films
@@ -31,7 +36,8 @@ sr_world(p, "canyon.html")     # a 3D page anyone can open: about 1 MB, any phon
 sr_film(p, "canyon.mp4", quality = "final")    # a 40 s path-traced film in 1080p, in under 20 s on an M4 Pro
 ```
 You need a Mac to make the page, but not to look at it. The sun's shadows are path traced once and travel with the page, so people can turn the land, zoom, and drag the sun across the sky.
-`sr_terrain()` does the same with your own elevation grid, and `sr_tour()` lets you direct the camera.
+`sr_terrain()` does the same with your own elevation grid, `sr_tour()` lets you direct the camera, and `sr_photo()` makes one still.
+`quality = "2k"` (2560 x 1440) renders the same film in about 30 s. I stop there: 4K takes four times the work of 1080p on every frame, and `sr_film()` warns you if you ask for it.
 
 **[How to make it beautiful](docs/MAKE_IT_BEAUTIFUL.md)**: one page of rules, and `sr_critique()` points out what is dull before you render.
 
@@ -45,9 +51,9 @@ sr_demo("my_demo")             # SYNTHETIC data -> GPU light layers -> GPU compo
 **The demo data are synthetic.** I invented the river valley, the sensors and the "samples". They show the pipeline and file formats, not real measurements.
 To use real sensors and a real elevation model, see [docs/BRING_YOUR_OWN_DATA.md](docs/BRING_YOUR_OWN_DATA.md).
 
-<p align="center"><img src="docs/media/demo_synthetic.webp" width="800" alt="Synthetic demo: sensors light up along an invented river valley and fire a firework for each sample"></p>
-<p align="center"><sub><b>Synthetic data.</b> Invented terrain, sensors and samples from <code>sr_demo()</code> (about 5 s on an M4 Pro at review quality).
-<a href="docs/media/demo_synthetic.mp4">Full-quality mp4</a> · <a href="docs/media/demo_quick_sheet.png">quick sheet</a></sub></p>
+<p align="center"><img src="docs/media/demo_quick_sheet.png" width="800" alt="Five moments of the synthetic demo: sensors light up along an invented river valley and fire a firework for each sample"></p>
+<p align="center"><sub><b>Synthetic data.</b> Five moments of the invented terrain, sensors and samples from <code>sr_demo()</code>, as <code>sr_sheet()</code> shows them (the film takes about 6 s on an M4 Pro at review quality).
+Watch it: <a href="docs/media/demo_synthetic.webp">animation</a> · <a href="docs/media/demo_synthetic.mp4">mp4</a></sub></p>
 
 ## A real-data example
 
@@ -67,7 +73,7 @@ I measured the Cache la Poudre film (1080p30, 130 s, real data, the film that mo
 
 *The CPU numbers measure my own earlier workflow (one render per light, 2x supersampling, adaptive sampling, scene rebuilt on every call). They do not benchmark rayrender, a general-purpose renderer.*
 
-The synthetic demo takes 2.9 s end to end at draft quality (960x540), 5.8 s at review (1280x720) and 17 s at final (1920x1080). Everything runs in one C++ process, in R and C++ only: no Python and no third-party libraries beyond Apple's own.
+The synthetic demo takes about 3 s end to end at draft quality (960x540), 6 s at review (1280x720) and 17-20 s at final (1920x1080). Everything runs in one C++ process, in R and C++ only: no Python and no third-party libraries beyond Apple's own.
 Method, what I tried that did not help, and parity numbers: [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md).
 
 ## Water (only when the water is the subject)
@@ -85,6 +91,16 @@ the film's event times, recorded it, and muxed the `.wav` in with `sr_compose(..
 I built this package for AI assistants to drive. Point yours at **[AGENTS.md](AGENTS.md)** first. It tells the assistant which questions to ask you (colours, quality, speed, length, audio),
 which design decisions I already settled (so you do not spend time re-debating them), and which traps cost the most time.
 
+## What is new in 0.3
+
+- **Places:** `sr_place()`, `sr_terrain()`, `sr_tour()`, `sr_film()`, `sr_photo()` and `sr_world()`: daylight films, stills and shareable web pages of any place on Earth.
+- **`sr_critique()`** and [docs/MAKE_IT_BEAUTIFUL.md](docs/MAKE_IT_BEAUTIFUL.md), so the film is worth watching.
+- **Memory no longer grows** with every render (0.2.0 leaked more than 100 MB on each 1080p render call), and a GPU failure is now an R error, not a black frame.
+- **2K is the limit:** `quality = "2k"` is new, and 4K comes with a warning.
+- New arguments for light layers: `seed`, a `river` mask and the sky's colours.
+
+The full list is in [NEWS.md](NEWS.md). If you installed before 8 December 2026, install again: `packageVersion("sonicray")` should say 0.3.0.
+
 ## Documentation
 
 | | |
@@ -95,6 +111,7 @@ which design decisions I already settled (so you do not spend time re-debating t
 | [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md) | design, measurements, known gaps |
 | [docs/WATER.md](docs/WATER.md) | 3D water rendering: when to use it (only when water is the subject), options, limits |
 | [docs/MUSIC_WITH_SONIC_PI.md](docs/MUSIC_WITH_SONIC_PI.md) | optional: add a synced soundtrack |
+| [NEWS.md](NEWS.md) | what changed in each version |
 | [AI_ATTRIBUTION.md](AI_ATTRIBUTION.md) | what the AI did, what I did, what we verified |
 | [ACKNOWLEDGEMENTS.md](ACKNOWLEDGEMENTS.md) | credits |
 

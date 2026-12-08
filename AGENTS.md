@@ -4,7 +4,8 @@ Read this before you touch the code or render anything. I wrote it so that you a
 (`CLAUDE.md` and `GEMINI.md` import this file.)
 
 ## What this is
-`sonicray` makes films of 3D terrain lit by many individual lights (sensors, samples). Light is linear, so **a frame is a weighted sum of "light layers"**:
+`sonicray` does two things. Since 0.3 it makes **daylight films, stills and web pages of any real place** in a few lines (`sr_place()`, `sr_film()`, `sr_photo()`, `sr_world()`).
+And it makes films of 3D terrain lit by many individual lights (sensors, samples). There, light is linear, so **a frame is a weighted sum of "light layers"**:
 render each light once on the GPU (R package, `sr_render_light_layers`), then a GPU compositor (`sr_compose`, C++ + Metal, one process) re-times, re-colours and encodes in seconds.
 Colours, timing and length are cheap to change; terrain, camera and lights are not (they need new layers). Apple Silicon Mac only.
 
@@ -16,6 +17,7 @@ Colours, timing and length are cheap to change; terrain, camera and lights are n
 | a film of many individual lights (sensors, samples) | the light-layer pipeline, below | about a minute |
 
 For the first two, start on the defaults and show the result; sections 1 to 3 are for light-layer films.
+First check `packageVersion("sonicray")`: it must be 0.3.0 or later (see section 5).
 
 > **WARNING: DO NOT RENDER IN 4K. 2K (2560x1440) is plenty, and it is the limit.**
 > 4K takes forever: four times the work of 1080p on every frame, with huge files. With many lights, shadows and reflections it is far worse: one 90-second film of fireworks was still rendering in 4K after 12 minutes, when its low-resolution draft had taken 24 seconds.
@@ -61,6 +63,11 @@ sr_film(p, "canyon.mp4", quality = "draft")                    # draft, review, 
 tour <- sr_tour(p, stops = data.frame(t = c(0, 20, 40), az = c(200, 180, 160), el = c(18, 30, 20), dist = c(.8, 1, .7), hour = c(7, 10, 17.5), text = c("", "Eight words at most", "")))
 ```
 `sr_film()` and `sr_world()` follow the same tour. Show the place's `$credit` wherever a film is shown: the data licences require it (pages carry it under About).
+- In a tour, `az` is the compass direction the camera looks **from**, and `dist = 1` just fits the whole block in the picture. Keep `dist` at 1 or more for a thumbnail or a title shot; go closer only on purpose.
+- Stand on the far side of the land from the sun. The light then comes from the side or behind, and the cut sides of the block stay in shade (a sunlit side is a big orange slab that steals the eye).
+- `sr_film()` and `sr_world()` never replace a file: give a new name. `sr_photo()` does replace.
+- `sr_place()` downloads tiles from two public services (they learn which area you asked for) and keeps them in a cache. Your own grid goes through `sr_terrain(H, km, image = , river = )` and needs no internet.
+- `tools/readme_film.R` is a complete worked example: the 12-second Grand Canyon film at the top of the README, and its looping WebP.
 
 ```r
 library(sonicray); sr_doctor()                 # fix anything it prints, then continue
@@ -84,10 +91,14 @@ Changing the narrative beyond what the data files control (sun, scans, seasons):
 | `R/place.R`, `R/film.R`, `R/world.R`, `src/film.cpp` | places, tours, daylight films, web pages, `sr_critique` |
 | `inst/web/world.html` | the web page. Its light numbers repeat `light_for()` and `fit_distance()` in `R/film.R`: change both |
 | `R/compose.R` | `sr_compose`, `sr_still`, `sr_sheet`, `sr_doctor`, `sr_intake`, `sr_presets` |
-| `docs/` | data guide, how it works, water rendering |
-| `tools/` | `make_rd.R` (help pages), `compare_pngs.R` (frame parity), `smoke_test.R`, `test_place.R` (places, films, web pages), `test_water.R` (closed-form water checks), `water_demo.R` |
+| `docs/` | make it beautiful, data guide, how it works, water rendering, music; `docs/media/` holds the pictures and films the docs show |
+| `NEWS.md` | what changed in each version: add a line when you change behaviour |
+| `tools/` | `make_rd.R` (help pages: run it from the repository root after editing a `#'` comment), `compare_pngs.R` (frame parity), `smoke_test.R`, `test_place.R` (places, films, web pages), `test_water.R` (closed-form water checks), `water_demo.R`, `readme_film.R` (the README's film) |
 
 ## 5. Traps that cost the most time
+- **An old install.** Version 0.2.0 leaked more than 100 MB of memory on every 1080p render call, enough to stall the Mac on a long film, and returned black frames when the GPU failed. Both are fixed in 0.3.0. If `packageVersion("sonicray")` is older, reinstall before rendering anything long.
+- **Moving camera, light layers:** pass `seed = <frame number>` to `sr_render_light_layers()`, or the noise sticks to the screen. (`sr_film()` does this itself.)
+- **River mask:** give it to `sr_upload_mesh(river = )`; it comes back as `aovs$riv`. In 0.2.0 that was always zero.
 - **Layers are baked**: terrain, texture, camera and light positions live inside the layers. Decide them before a final render.
 - A killed render can leave a truncated `.f32` that looks done. Delete it if in doubt.
 - Spark rasterisation is not bit-identical to the original CPU compositor, which is not in this repository (about 3% of pixels differ at spark edges; total light within 0.6%). Sky matches to 1/255.
