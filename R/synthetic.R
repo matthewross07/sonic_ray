@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-# Copyright (C) 2026 Matthew Ross. Written with AI assistance (Claude Sonnet 5.5); see AI_ATTRIBUTION.md.
+# Copyright (C) 2026 Matthew Ross. Written with AI assistance (Claude Sonnet 5.5 and Fable 5.2); see AI_ATTRIBUTION.md.
 # ==============================================================================
 # sonicray/R/synthetic.R
 # SYNTHETIC demo data: invented terrain, invented sensors, invented samples.
@@ -31,7 +31,7 @@ fbm_noise <- function(n, beta) {
 
 #' Synthetic demo data (invented terrain, sensors and samples)
 #'
-#' Generates a fractal river-valley terrain, a river and lakes, \code{n_sensors} invented sensors along the river, and a table of
+#' Generates a fractal mountain valley, a river, \code{n_sensors} invented sensors along the river, and a table of
 #' invented "samples" (three made-up parameters, \code{param_a/b/c}) with made-up seasonal values. **Everything is synthetic**;
 #' it is only an example of the *shape* of data the package expects. See \code{docs/BRING_YOUR_OWN_DATA.md} to replace it with real
 #' sensors, real coordinates and a real digital elevation model.
@@ -42,37 +42,38 @@ fbm_noise <- function(n, beta) {
 #' @param n terrain grid size (even number).
 #' @param tex albedo texture size in pixels.
 #' @return a list of class \code{sonicray_demo_data} with elements \code{H} (elevation matrix, metres), \code{xr}, \code{zr}
-#'   (km), \code{y0}, \code{vexag}, \code{albedo} (h x w x 3, linear), \code{river} and \code{water} (masks, \code{n x n}),
+#'   (km), \code{y0}, \code{vexag}, \code{albedo} (h x w x 3, linear), \code{river} and \code{water} (masks, \code{tex x tex}),
 #'   \code{sensors} (data frame), \code{events} (data frame), \code{cam}, \code{synthetic = TRUE}.
 #' @export
-sr_demo_data <- function(seed = 7L, n_sensors = 12L, duration_s = 18, n = 360L, tex = 2048L) {
+sr_demo_data <- function(seed = 7L, n_sensors = 12L, duration_s = 18, n = 512L, tex = 2048L) {
   set.seed(seed)
   r  <- matrix(rep(seq(0, 1, length.out = n), times = n), n, n)   # row fraction: 0 = far, 1 = near the camera
   cx <- matrix(rep(seq(0, 1, length.out = n), each = n), n, n)
-  river_x <- function(rr) 0.5 + 0.13 * sin(2 * pi * (1.25 * rr + 0.15)) * (0.4 + 0.6 * rr)
+  river_x <- function(rr) 0.5 + 0.12 * sin(2 * pi * (1.15 * rr + 0.15)) * (0.35 + 0.65 * rr) + 0.012 * sin(2 * pi * 3.3 * rr)
   d   <- abs(cx - river_x(r))
-  fb  <- fbm_noise(n, 2.4); rd <- 1 - abs(2 * fbm_noise(n, 2.0) - 1)
-  env <- pmin(1, 0.18 + 1.15 * (1 - r)^1.5 + 1.6 * (2 * abs(cx - 0.5))^1.4)
-  H <- 1500 * env * (0.55 * fb + 0.45 * rd) + 120 * fb
-  H <- 60 + H * (0.10 + 0.90 * smoothstep(0.015, 0.20, d))          # low, flat valley floor around the river
-  lakes <- Reduce(`+`, lapply(list(c(0.24, 0.82), c(0.76, 0.72), c(0.33, 0.52)), function(p) exp(-((cx - p[1])^2 / 0.0016 + (r - p[2])^2 / 0.0030))))
-  H <- H - 90 * pmin(lakes, 1)
-  river <- 1 - smoothstep(0.0045 + 0.008 * r, 0.0075 + 0.011 * r, d)
-  water <- pmax(river, smoothstep(0.35, 0.55, lakes))
+  big <- fbm_noise(n, 3.6); fine <- fbm_noise(n, 3.0)                 # broad mountains, and a little texture
+  ridge <- (1 - abs(2 * fbm_noise(n, 3.8) - 1))^1.5                   # sharp crests with smooth hollows between them
+  wall <- smoothstep(0.02, 0.24, d)                                  # the valley sides rise away from the river
+  env  <- 0.30 + 1.25 * (1 - r)^1.2 + 0.90 * (2 * abs(cx - 0.5))^1.5  # higher at the back and at the sides
+  head <- 1 - smoothstep(0.02, 0.10, r)                               # a headwall closes the far end of the valley
+  H <- 60 + pmax(wall, head) * env * (1550 * big + 1500 * ridge + 20 * fine) + 6 * fine
+  ft <- ((seq_len(tex) - 0.5) / tex * n - 0.5) / (n - 1)             # the same fractions at the texture's finer grid, so the river's edge is smooth
+  rt <- matrix(rep(ft, times = tex), tex, tex); ct <- matrix(rep(ft, each = tex), tex, tex)
+  river <- (1 - smoothstep(0.0020 + 0.0038 * rt, 0.0042 + 0.0066 * rt, abs(ct - river_x(rt)))) * smoothstep(0.05, 0.09, rt)
+  water <- river
 
-  # albedo texture (sRGB-ish colours -> linear)
+  # albedo texture (sRGB-ish colours -> linear): meadow, forest, rock, snow, water
   e <- (H - min(H)) / (max(H) - min(H))
   gy <- (H[c(2:n, n), ] - H[c(1, 1:(n - 1)), ]); gx <- (H[, c(2:n, n)] - H[, c(1, 1:(n - 1))])
-  slope <- pmin(sqrt(gx^2 + gy^2) / 60, 1)
+  slope <- pmin(sqrt(gx^2 + gy^2) / (60 * 360 / n), 1)
   mix3 <- function(a, b, w) array(c(outer(1 - w, a) + outer(w, b)), c(dim(w), 3))
-  col <- mix3(c(0.17, 0.24, 0.12), c(0.30, 0.26, 0.19), smoothstep(0.05, 0.30, e))
-  rockw <- pmax(smoothstep(0.30, 0.70, e), slope * 0.9)
-  for (k in 1:3) col[, , k] <- col[, , k] * (1 - rockw) + c(0.42, 0.38, 0.35)[k] * rockw * (0.8 + 0.4 * fb)
-  snow <- smoothstep(0.62, 0.78, e) * (1 - 0.6 * slope)
-  for (k in 1:3) col[, , k] <- col[, , k] * (1 - snow) + c(0.88, 0.90, 0.94)[k] * snow
-  for (k in 1:3) col[, , k] <- col[, , k] * (1 - water) + c(0.04, 0.14, 0.38)[k] * water
+  col <- mix3(c(0.20, 0.27, 0.13), c(0.13, 0.20, 0.13), smoothstep(0.03, 0.22, e))
+  rockw <- pmin(pmax(smoothstep(0.24, 0.52, e), slope * 0.6), 1)
+  for (k in 1:3) col[, , k] <- col[, , k] * (1 - rockw) + c(0.36, 0.33, 0.31)[k] * rockw * (0.85 + 0.3 * fine)
+  snow <- smoothstep(0.40, 0.68, e + 0.16 * (fine - 0.5)) * (1 - 0.45 * slope)
+  for (k in 1:3) col[, , k] <- col[, , k] * (1 - snow) + c(0.90, 0.92, 0.96)[k] * snow
   albedo <- array(0, c(tex, tex, 3))
-  for (k in 1:3) albedo[, , k] <- pmin(pmax(resize_mat(col[, , k], tex, tex), 0), 1)^2.2
+  for (k in 1:3) albedo[, , k] <- (pmin(pmax(resize_mat(col[, , k], tex, tex), 0), 1) * (1 - water) + c(0.03, 0.08, 0.18)[k] * water)^2.2
 
   xr <- c(-30, 30); zr <- c(-30, 30); y0 <- min(H); vexag <- 2.25
   rs <- seq(0.93, 0.10, length.out = n_sensors)
@@ -91,7 +92,7 @@ sr_demo_data <- function(seed = 7L, n_sensors = 12L, duration_s = 18, n = 360L, 
   }))
   ev <- ev[order(ev$time_s), ]; rownames(ev) <- NULL
   structure(list(H = H, xr = xr, zr = zr, y0 = y0, vexag = vexag, albedo = albedo, river = river, water = water, sensors = sensors, events = ev,
-                 parameters = params, duration_s = duration_s, cam = list(lookfrom = c(0, 9.5, 46), lookat = c(0, 1.2, -4), fov = 26),
+                 parameters = params, duration_s = duration_s, cam = list(lookfrom = c(-4, 10, 47), lookat = c(1, 4.0, -8), fov = 27),
                  synthetic = TRUE), class = "sonicray_demo_data")
 }
 

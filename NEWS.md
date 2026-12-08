@@ -19,8 +19,12 @@
 - `sr_upload_mesh(river = )`: the river mask, which comes back as `aovs$riv` ([#5](https://github.com/matthewross07/sonic_ray/issues/5)).
 - `sr_render_light_layers(sky_high = , sky_low = , ambient_intensity = , ambient_clamp = )`: the colour and brightness of the sky in the ambient layer ([#6](https://github.com/matthewross07/sonic_ray/issues/6)).
 
+### A better-looking demo
+- `sr_demo()` and `sr_demo_data()` invent a mountain valley now: snow on the peaks, a headwall that closes the far end, and a thin river with a smooth edge. Before, it was lumpy hills, a wide stepped river and three round lakes. The data are as synthetic as ever, and the file formats are the same.
+- The terrain grid is 512 points a side (it was 360), the `river` and `water` masks are the size of the texture, and the camera sits a little lower. The same `seed` gives a different valley than it did before.
+
 ### Documentation
-- The README opens with a real place: one day of light over the Grand Canyon, made by `tools/readme_film.R`.
+- The README opens with a real place: one day of light over the Grand Canyon, made by `tools/readme_film.R`. `tools/readme_demo.R` makes the demo's pictures.
 - `tools/test_place.R` checks places, films and web pages on an invented hill, with no internet.
 
 ## 0.2.0 (October 2026)

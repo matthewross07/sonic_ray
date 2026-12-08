@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Model | Anthropic **Claude Sonnet 5.5** (`claude-sonnet-5-5`) for versions 0.1 and 0.2; **Claude Opus 5.5** (`claude-opus-5-5`) for 0.3 (places, daylight films, web pages); **Claude Fable 5.2** (`claude-fable-5-2`) for the December 2026 documentation pass and the film at the top of the README |
+| Model | Anthropic **Claude Sonnet 5.5** (`claude-sonnet-5-5`) for versions 0.1 and 0.2; **Claude Opus 5.5** (`claude-opus-5-5`) for 0.3 (places, daylight films, web pages); **Claude Fable 5.2** (`claude-fable-5-2`) for the December 2026 documentation pass, the film at the top of the README and the synthetic demo's new look |
 | Tool | Claude Code (desktop app, Code tab), running locally with file, shell and browser tools |
 | Effort setting | **high** (I confirm this; the model cannot read its own effort setting from inside a session) |
 | Period | October to December 2026 |

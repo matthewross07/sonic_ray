@@ -46,14 +46,14 @@ You need a Mac to make the page, but not to look at it. The sun's shadows are pa
 ```r
 library(sonicray)
 sr_doctor()                    # checks the Mac and prints the exact fix for anything missing
-sr_demo("my_demo")             # SYNTHETIC data -> GPU light layers -> GPU compositor -> my_demo/demo_draft.mp4 (about 3 s; open it)
+sr_demo("my_demo")             # SYNTHETIC data -> GPU light layers -> GPU compositor -> my_demo/demo_draft.mp4 (about 4 s; open it)
 ```
-**The demo data are synthetic.** I invented the river valley, the sensors and the "samples". They show the pipeline and file formats, not real measurements.
+**The demo data are synthetic.** I invented the mountain valley, the river, the sensors and the "samples". They show the pipeline and file formats, not real measurements.
 To use real sensors and a real elevation model, see [docs/BRING_YOUR_OWN_DATA.md](docs/BRING_YOUR_OWN_DATA.md).
 
-<p align="center"><img src="docs/media/demo_quick_sheet.png" width="800" alt="Five moments of the synthetic demo: sensors light up along an invented river valley and fire a firework for each sample"></p>
-<p align="center"><sub><b>Synthetic data.</b> Five moments of the invented terrain, sensors and samples from <code>sr_demo()</code>, as <code>sr_sheet()</code> shows them (the film takes about 6 s on an M4 Pro at review quality).
-Watch it: <a href="docs/media/demo_synthetic.webp">animation</a> · <a href="docs/media/demo_synthetic.mp4">mp4</a></sub></p>
+<p align="center"><img src="docs/media/demo_synthetic.webp" width="800" alt="Synthetic demo: at night, sensors light up one by one along a river in an invented mountain valley, and a firework goes up for each sample"></p>
+<p align="center"><sub><b>Synthetic data.</b> An invented valley, sensors and samples from <code>sr_demo()</code>: every light is its own layer, and the film is their sum.
+<a href="docs/media/demo_synthetic.mp4">mp4</a> · <a href="docs/media/demo_quick_sheet.png">quick sheet</a> · <a href="tools/readme_demo.R">the script</a></sub></p>
 
 ## A real-data example
 
@@ -73,7 +73,7 @@ I measured the Cache la Poudre film (1080p30, 130 s, real data, the film that mo
 
 *The CPU numbers measure my own earlier workflow (one render per light, 2x supersampling, adaptive sampling, scene rebuilt on every call). They do not benchmark rayrender, a general-purpose renderer.*
 
-The synthetic demo takes about 3 s end to end at draft quality (960x540), 6 s at review (1280x720) and 17-20 s at final (1920x1080). Everything runs in one C++ process, in R and C++ only: no Python and no third-party libraries beyond Apple's own.
+The synthetic demo takes about 4 s end to end at draft quality (960x540), 7 s at review (1280x720) and 22 s at final (1920x1080). Everything runs in one C++ process, in R and C++ only: no Python and no third-party libraries beyond Apple's own.
 Method, what I tried that did not help, and parity numbers: [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md).
 
 ## Water (only when the water is the subject)

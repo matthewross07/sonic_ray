@@ -24,7 +24,7 @@ The stories (`src/comp_stories.cpp`) hold every creative decision; the composito
 | Composite, Apple hardware HEVC | n/a | **40-46 s** (about 85-98 frames per second, about 21 s of CPU in total) |
 | End to end, including scene setup | about 49-55 min | **about 65-100 s** |
 
-Synthetic demo (18 s film, including data and layers): draft (960x540) 2.9 s, review (1280x720) 5.8 s, final (1920x1080, x264 slow) 17 s. Measured again on 0.3.0 (macOS 15.7.9): 3.0 s, 6.0 s and 19.3-19.7 s.
+Synthetic demo (18 s film, including data and layers): draft (960x540) 2.9 s, review (1280x720) 5.8 s, final (1920x1080, x264 slow) 17 s. Measured again on 0.3.0 (macOS 15.7.9): 3.0 s, 6.0 s and 19.3-19.7 s. The demo's new valley has twice the triangles (a 512 x 512 grid): 3.3-4.0 s, 6.9-7.6 s and 22 s, timed while the Mac was busy with other work.
 
 **Parity.** The C++ compositor matches my earlier Python implementation on 11 Poudre frames and 7 demo frames at 66 dB PSNR or better (mean difference under 0.002/255), including the firework frames.
 That Python version matched the original CPU compositor to within 1/255 on sky and sun frames and within 0.3-0.6% total light on firework frames (spark edges differ by up to a pixel).

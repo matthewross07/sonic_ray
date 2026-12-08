@@ -93,7 +93,7 @@ Changing the narrative beyond what the data files control (sun, scans, seasons):
 | `R/compose.R` | `sr_compose`, `sr_still`, `sr_sheet`, `sr_doctor`, `sr_intake`, `sr_presets` |
 | `docs/` | make it beautiful, data guide, how it works, water rendering, music; `docs/media/` holds the pictures and films the docs show |
 | `NEWS.md` | what changed in each version: add a line when you change behaviour |
-| `tools/` | `make_rd.R` (help pages: run it from the repository root after editing a `#'` comment), `compare_pngs.R` (frame parity), `smoke_test.R`, `test_place.R` (places, films, web pages), `test_water.R` (closed-form water checks), `water_demo.R`, `readme_film.R` (the README's film) |
+| `tools/` | `make_rd.R` (help pages: run it from the repository root after editing a `#'` comment), `compare_pngs.R` (frame parity), `smoke_test.R`, `test_place.R` (places, films, web pages), `test_water.R` (closed-form water checks), `water_demo.R`, `readme_film.R` and `readme_demo.R` (the README's films and pictures) |
 
 ## 5. Traps that cost the most time
 - **An old install.** Version 0.2.0 leaked more than 100 MB of memory on every 1080p render call, enough to stall the Mac on a long film, and returned black frames when the GPU failed. Both are fixed in 0.3.0. If `packageVersion("sonicray")` is older, reinstall before rendering anything long.
