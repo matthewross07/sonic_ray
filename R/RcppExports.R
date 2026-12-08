@@ -17,6 +17,14 @@ cpp_comp_describe <- function(layers_dir, metal_src, scene, look, story, data, t
     .Call(`_sonicray_cpp_comp_describe`, layers_dir, metal_src, scene, look, story, data, t)
 }
 
+cpp_film <- function(scene_xptr, frames, width, height, samples, terrain_tris, base_y, command, progress = FALSE) {
+    .Call(`_sonicray_cpp_film`, scene_xptr, frames, width, height, samples, terrain_tris, base_y, command, progress)
+}
+
+cpp_bake_light <- function(scene_xptr, box, top, width, height, samples, suns) {
+    .Call(`_sonicray_cpp_bake_light`, scene_xptr, box, top, width, height, samples, suns)
+}
+
 cpp_vertex_normals <- function(vertices, indices) {
     .Call(`_sonicray_cpp_vertex_normals`, vertices, indices)
 }
@@ -29,11 +37,11 @@ cpp_upload_scene <- function(vertices, normals, uvs, indices, albedo_rgba, tex_w
     .Call(`_sonicray_cpp_upload_scene`, vertices, normals, uvs, indices, albedo_rgba, tex_w, tex_h, river_rg, metal_shader_src, water)
 }
 
-cpp_render_ambient_and_aovs <- function(scene_xptr, lookfrom, lookat, fov_deg, width, height, samples, clamp_val) {
-    .Call(`_sonicray_cpp_render_ambient_and_aovs`, scene_xptr, lookfrom, lookat, fov_deg, width, height, samples, clamp_val)
+cpp_render_ambient_and_aovs <- function(scene_xptr, lookfrom, lookat, fov_deg, width, height, samples, clamp_val, sky_high = as.numeric( c(0.043, 0.094, 0.251)), sky_low = as.numeric( c(0.043, 0.094, 0.251)), ambient_intensity = 1.0, seed = 1337L) {
+    .Call(`_sonicray_cpp_render_ambient_and_aovs`, scene_xptr, lookfrom, lookat, fov_deg, width, height, samples, clamp_val, sky_high, sky_low, ambient_intensity, seed)
 }
 
-cpp_render_multilight_batch <- function(scene_xptr, lookfrom, lookat, fov_deg, width, height, samples, max_bounces, clamp_val, light_pos_r_intensity) {
-    .Call(`_sonicray_cpp_render_multilight_batch`, scene_xptr, lookfrom, lookat, fov_deg, width, height, samples, max_bounces, clamp_val, light_pos_r_intensity)
+cpp_render_multilight_batch <- function(scene_xptr, lookfrom, lookat, fov_deg, width, height, samples, max_bounces, clamp_val, light_pos_r_intensity, seed = 4242L) {
+    .Call(`_sonicray_cpp_render_multilight_batch`, scene_xptr, lookfrom, lookat, fov_deg, width, height, samples, max_bounces, clamp_val, light_pos_r_intensity, seed)
 }
 

@@ -646,3 +646,113 @@ kernel void render_multilight_batch_kernel(
         out_layers[k3 * num_pixels + pix_idx] = packed_float3(accum[k3] * inv_s);
     }
 }
+
+// =============================================================================
+// Kernel 3: one finished daylight frame (sun + sky + one bounce, tone mapped to 8 bits), for sr_film() and sr_photo()
+// Every pixel shares one well-spread set of sample points, scrambled per pixel: less noise than independent random points.
+// =============================================================================
+struct FrameUniforms {              // must match FrameU in src/film.cpp: eleven float4 set per frame, then fixed values
+    float4 from_fov, forward_aspect, right, up;
+    float4 sun_dir, sun_col;        // sun_dir.w = half-angle of the sun's disk (softness of shadows); sun_col.w = exposure
+    float4 sky_hi, sky_lo;          // sky_hi.w = haze per scene unit
+    float4 bg_hi, bg_lo;
+    float4 glow;                    // colour added where the river mask is 1
+    uint   width, height, samples, seed;
+    uint   terrain_tris; float base_y; uint pad0, pad1;
+};
+inline uint mix_bits(uint a, uint b) { a ^= b * 0x9E3779B9u; a ^= a >> 16; a *= 0x7feb352du; a ^= a >> 15; a *= 0x846ca68bu; a ^= a >> 16; return a; }
+inline float2 spread(device const uint* tab, uint i, uint pair, uint pix) {
+    return min(float2(float(tab[i*8u + pair*2u] ^ mix_bits(pix, pair*2u + 1u)), float(tab[i*8u + pair*2u + 1u] ^ mix_bits(pix, pair*2u + 2u))) * 2.3283064e-10f, 0.99999994f);
+}
+inline float3 sun_point(float2 u, constant FrameUniforms& f) {
+    float3 t, b, d = f.sun_dir.xyz; build_onb(d, t, b);
+    float r = f.sun_dir.w * sqrt(u.x), a = 2.0f * M_PI_F * u.y;
+    return normalize(d + r * (cos(a) * t + sin(a) * b));
+}
+inline float3 tone(float3 x) { return clamp((x * (2.51f*x + 0.03f)) / (x * (2.43f*x + 0.59f) + 0.14f), 0.0f, 1.0f); }      // Narkowicz's fit of the ACES curve
+
+struct Surface { float3 p, n, rho; float glow; };
+inline Surface surface_at(ray r, intersection_result<triangle_data> h, constant FrameUniforms& f, device const packed_float3* normals, device const packed_float2* uvs,
+                          device const packed_uint3* indices, texture2d<float, access::sample> albedo_tex, texture2d<float, access::sample> river_tex) {
+    constexpr sampler lin(coord::normalized, address::clamp_to_edge, filter::linear);
+    uint3 t = uint3(indices[h.primitive_id]); float2 b = h.triangle_barycentric_coord; float w0 = 1.0f - b.x - b.y;
+    Surface s; s.p = r.origin + r.direction * h.distance; s.glow = 0.0f;
+    s.n = normalize(w0*float3(normals[t.x]) + b.x*float3(normals[t.y]) + b.y*float3(normals[t.z])); if (dot(s.n, r.direction) > 0.0f) s.n = -s.n;
+    if (h.primitive_id >= f.terrain_tris) {                                                   // the cut sides of the block: soil over rock
+        s.rho = mix(float3(0.010f, 0.011f, 0.014f), float3(0.060f, 0.045f, 0.034f), smoothstep(f.base_y, f.base_y + 2.5f, s.p.y));
+    } else {
+        float2 uv = w0*float2(uvs[t.x]) + b.x*float2(uvs[t.y]) + b.y*float2(uvs[t.z]); uv.y = 1.0f - uv.y;
+        s.rho = albedo_tex.sample(lin, uv).rgb; s.glow = river_tex.sample(lin, uv).r;
+    }
+    return s;
+}
+kernel void render_frame_kernel(
+    uint2 gid [[thread_position_in_grid]], constant FrameUniforms& f [[buffer(0)]], primitive_acceleration_structure accel [[buffer(1)]],
+    device const packed_float3* normals [[buffer(2)]], device const packed_float2* uvs [[buffer(3)]], device const packed_uint3* indices [[buffer(4)]],
+    device const uint* tab [[buffer(5)]], device uchar4* out [[buffer(6)]],
+    texture2d<float, access::sample> albedo_tex [[texture(0)]], texture2d<float, access::sample> river_tex [[texture(1)]]) {
+    uint id = gid.y * f.width + gid.x, pix = mix_bits(id, f.seed);
+    float th = tan(0.5f * f.from_fov.w);
+    intersector<triangle_data> near_hit; near_hit.assume_geometry_type(geometry_type::triangle); near_hit.force_opacity(forced_opacity::opaque);
+    intersector<triangle_data> any_hit = near_hit; any_hit.accept_any_intersection(true);
+    bool sun_up = max(f.sun_col.x, max(f.sun_col.y, f.sun_col.z)) > 0.0f;
+    float3 sum = float3(0.0f), sky_mean = 0.5f * (f.sky_hi.xyz + f.sky_lo.xyz);
+    ray q; q.min_distance = 1e-3f; q.max_distance = INFINITY;
+    for (uint i = 0; i < f.samples; ++i) {
+        float2 xy = (float2(gid) + spread(tab, i, 0, pix)) / float2(f.width, f.height);
+        ray r; r.origin = f.from_fov.xyz; r.min_distance = 1e-3f; r.max_distance = INFINITY;
+        r.direction = normalize(f.forward_aspect.xyz + f.right.xyz * ((2.0f*xy.x - 1.0f) * th * f.forward_aspect.w) + f.up.xyz * ((1.0f - 2.0f*xy.y) * th));
+        float3 bg = mix(f.bg_hi.xyz, f.bg_lo.xyz, smoothstep(0.0f, 1.0f, xy.y));
+        auto h = near_hit.intersect(r, accel);
+        if (h.type == intersection_type::none) { sum += bg; continue; }
+        Surface s = surface_at(r, h, f, normals, uvs, indices, albedo_tex, river_tex);
+        float3 L = s.glow * f.glow.xyz, o = s.p + s.n * 2e-3f;
+        if (sun_up) {
+            q.origin = o; q.direction = sun_point(spread(tab, i, 2, pix), f); float c = dot(s.n, q.direction);
+            if (c > 0.0f && any_hit.intersect(q, accel).type == intersection_type::none) L += s.rho * f.sun_col.xyz * c;
+        }
+        q.origin = o; q.direction = sample_cosine_hemisphere(spread(tab, i, 1, pix), s.n);
+        auto h2 = near_hit.intersect(q, accel);
+        if (h2.type == intersection_type::none) L += s.rho * mix(f.sky_lo.xyz, f.sky_hi.xyz, clamp(0.5f * (q.direction.y + 1.0f), 0.0f, 1.0f));
+        else {                                                                               // light from the ground this ray landed on
+            Surface s2 = surface_at(q, h2, f, normals, uvs, indices, albedo_tex, river_tex); float3 in = 0.35f * sky_mean;
+            if (sun_up) { q.origin = s2.p + s2.n * 2e-3f; q.direction = sun_point(spread(tab, i, 3, pix), f); float c = dot(s2.n, q.direction);
+                if (c > 0.0f && any_hit.intersect(q, accel).type == intersection_type::none) in += f.sun_col.xyz * c; }
+            L += s.rho * s2.rho * in;
+        }
+        sum += mix(bg, L, exp(-f.sky_hi.w * h.distance));
+    }
+    float3 c = pow(tone(sum / float(f.samples) * f.sun_col.w), 1.0f / 2.2f);
+    c += (float(mix_bits(pix, 77u) >> 8) / 16777216.0f - 0.5f) / 255.0f;                      // dither, so gradients do not band
+    out[id] = uchar4(uchar3(clamp(c, 0.0f, 1.0f) * 255.0f + 0.5f), 255);
+}
+
+// =============================================================================
+// Kernel 4: bake light onto the land, for sr_world().  Per texel: how much sky it sees, and when the sun first and last reaches it.
+// Two times replace a shadow picture for every hour, because the sun usually reaches a place in one unbroken stretch of the day.
+// =============================================================================
+struct BakeUniforms { float4 box; float top; uint width, height, samples, suns; uint pad0, pad1, pad2; };      // box = x min, x max, z min, z max
+kernel void bake_light_kernel(
+    uint2 gid [[thread_position_in_grid]], constant BakeUniforms& b [[buffer(0)]], primitive_acceleration_structure accel [[buffer(1)]],
+    device const packed_float3* normals [[buffer(2)]], device const packed_uint3* indices [[buffer(3)]], constant float4* suns [[buffer(4)]], device packed_float3* out [[buffer(5)]]) {
+    uint id = gid.y * b.width + gid.x; out[id] = packed_float3(1.0f, 0.0f, 1.0f);
+    intersector<triangle_data> hit; hit.assume_geometry_type(geometry_type::triangle); hit.force_opacity(forced_opacity::opaque);
+    ray r; r.origin = float3(mix(b.box.x, b.box.y, (float(gid.x) + 0.5f) / float(b.width)), b.top, mix(b.box.z, b.box.w, (float(gid.y) + 0.5f) / float(b.height)));
+    r.direction = float3(0, -1, 0); r.min_distance = 0.0f; r.max_distance = INFINITY;
+    auto h = hit.intersect(r, accel); if (h.type == intersection_type::none) return;
+    uint3 t = uint3(indices[h.primitive_id]); float2 bc = h.triangle_barycentric_coord;
+    float3 n = normalize((1.0f - bc.x - bc.y)*float3(normals[t.x]) + bc.x*float3(normals[t.y]) + bc.y*float3(normals[t.z])); if (n.y < 0.0f) n = -n;
+    float3 p = r.origin + r.direction * h.distance + n * 2e-3f;
+    hit.accept_any_intersection(true); r.origin = p; r.min_distance = 1e-3f;
+    RNG rng = make_rng(gid, 0, 99); float sky = 0.0f;
+    for (uint i = 0; i < b.samples; ++i) { r.direction = sample_cosine_hemisphere(rng.next_float2(), n); if (hit.intersect(r, accel).type == intersection_type::none) sky += 1.0f; }
+    int start = -1, best_a = 0, best_n = 0;                                                  // the longest unbroken run of sunshine
+    for (uint i = 0; i <= b.suns; ++i) {
+        bool lit = false;
+        if (i < b.suns) { r.direction = suns[i].xyz; lit = hit.intersect(r, accel).type == intersection_type::none; }
+        if (lit && start < 0) start = int(i);
+        if (!lit && start >= 0) { if (int(i) - start > best_n) { best_n = int(i) - start; best_a = start; } start = -1; }
+    }
+    float m = float(b.suns - 1u);
+    out[id] = best_n ? packed_float3(sky / float(b.samples), float(best_a) / m, float(best_a + best_n - 1) / m) : packed_float3(sky / float(b.samples), 1.0f, 0.0f);
+}

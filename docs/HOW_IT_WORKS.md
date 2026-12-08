@@ -42,7 +42,20 @@ Layers vs rayrender: ambient and sun within a few percent; near sphere lights me
 - **Hardware encoding for draft and review.** At quality 90, HEVC hardware encoding scored 53.9 dB against the source frames (x264 `slow` crf 13: 51.3 dB) in 2.9 s instead of 8.0 s per 20 s of film, but the file is about 3x bigger (118 MB vs 38 MB per 20 s). Use x264 when file size matters.
 - **One process.** Moving from several worker processes to threads cut system CPU time from about 78 s to 26 s per film (per-process page faults and 24 GB of frames through pipes).
 
+## Places, daylight films and web pages (0.3)
+`sr_film()` does all the work for a frame in one Metal kernel (sun, sky, one bounce, tone curve) and pipes finished 8-bit frames to ffmpeg. No pixels pass through R or the disk. Measured on an M4 Pro at 1080p, on an 18 km block of the Grand Canyon with 1.2 million triangles:
+
+| | through R (ambient + sun layers) | `sr_film()` |
+|---|---|---|
+| 16 samples per pixel | 7.0 frames a second | **70** |
+| 96 samples per pixel | 4.5 | **14** |
+
+(Both without the video encoder. The finished 40 s film takes 17 s.) At 16 samples the noise is 1.9 levels out of 255 (root mean square, against 2,048 samples, measured at 960 x 540).
+
+`sr_world()` path traces the light once instead of for every frame. For each point on the land it stores three numbers: how much sky it sees, and when in the day the sun first and last reaches it. The browser does the rest. Limits: a spot that the sun reaches twice in a day keeps only its longer stretch; light bounced between slopes is approximated; heights are thinned to about 384 points a side, so edges are softer than in a film. The page needs WebGL 2 and a browser from 2023 or later.
+
 ## Known gaps
+- 0.3 was tested on one Mac, and its web pages in one Chromium browser, at desktop size and at an emulated phone size; not on a real phone, Safari or Firefox.
 - Sphere lights only; one GPU; up to 3 spark parameters; no glossy materials. Water is a flat dielectric volume with absorption and single scattering (`docs/WATER.md`, only for films where water is the subject).
 - Treat rayrender as the reference: our path tracer differs from it along shadow edges and in indirect fill; bounces add only 1-2% on the Poudre terrain.
 - Layers still pass through disk (`.f32` files). Keeping them in GPU memory from the path tracer into the compositor, and overlapping rendering with compositing, would save a few seconds; I have not built it.

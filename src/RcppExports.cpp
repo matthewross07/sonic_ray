@@ -83,6 +83,42 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// cpp_film
+RawVector cpp_film(SEXP scene_xptr, NumericMatrix frames, int width, int height, int samples, int terrain_tris, double base_y, std::string command, bool progress);
+RcppExport SEXP _sonicray_cpp_film(SEXP scene_xptrSEXP, SEXP framesSEXP, SEXP widthSEXP, SEXP heightSEXP, SEXP samplesSEXP, SEXP terrain_trisSEXP, SEXP base_ySEXP, SEXP commandSEXP, SEXP progressSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type scene_xptr(scene_xptrSEXP);
+    Rcpp::traits::input_parameter< NumericMatrix >::type frames(framesSEXP);
+    Rcpp::traits::input_parameter< int >::type width(widthSEXP);
+    Rcpp::traits::input_parameter< int >::type height(heightSEXP);
+    Rcpp::traits::input_parameter< int >::type samples(samplesSEXP);
+    Rcpp::traits::input_parameter< int >::type terrain_tris(terrain_trisSEXP);
+    Rcpp::traits::input_parameter< double >::type base_y(base_ySEXP);
+    Rcpp::traits::input_parameter< std::string >::type command(commandSEXP);
+    Rcpp::traits::input_parameter< bool >::type progress(progressSEXP);
+    rcpp_result_gen = Rcpp::wrap(cpp_film(scene_xptr, frames, width, height, samples, terrain_tris, base_y, command, progress));
+    return rcpp_result_gen;
+END_RCPP
+}
+// cpp_bake_light
+NumericVector cpp_bake_light(SEXP scene_xptr, NumericVector box, double top, int width, int height, int samples, NumericMatrix suns);
+RcppExport SEXP _sonicray_cpp_bake_light(SEXP scene_xptrSEXP, SEXP boxSEXP, SEXP topSEXP, SEXP widthSEXP, SEXP heightSEXP, SEXP samplesSEXP, SEXP sunsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type scene_xptr(scene_xptrSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type box(boxSEXP);
+    Rcpp::traits::input_parameter< double >::type top(topSEXP);
+    Rcpp::traits::input_parameter< int >::type width(widthSEXP);
+    Rcpp::traits::input_parameter< int >::type height(heightSEXP);
+    Rcpp::traits::input_parameter< int >::type samples(samplesSEXP);
+    Rcpp::traits::input_parameter< NumericMatrix >::type suns(sunsSEXP);
+    rcpp_result_gen = Rcpp::wrap(cpp_bake_light(scene_xptr, box, top, width, height, samples, suns));
+    return rcpp_result_gen;
+END_RCPP
+}
 // cpp_vertex_normals
 NumericMatrix cpp_vertex_normals(NumericMatrix vertices, IntegerMatrix indices);
 RcppExport SEXP _sonicray_cpp_vertex_normals(SEXP verticesSEXP, SEXP indicesSEXP) {
@@ -126,8 +162,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // cpp_render_ambient_and_aovs
-List cpp_render_ambient_and_aovs(SEXP scene_xptr, NumericVector lookfrom, NumericVector lookat, double fov_deg, int width, int height, int samples, double clamp_val);
-RcppExport SEXP _sonicray_cpp_render_ambient_and_aovs(SEXP scene_xptrSEXP, SEXP lookfromSEXP, SEXP lookatSEXP, SEXP fov_degSEXP, SEXP widthSEXP, SEXP heightSEXP, SEXP samplesSEXP, SEXP clamp_valSEXP) {
+List cpp_render_ambient_and_aovs(SEXP scene_xptr, NumericVector lookfrom, NumericVector lookat, double fov_deg, int width, int height, int samples, double clamp_val, NumericVector sky_high, NumericVector sky_low, double ambient_intensity, int seed);
+RcppExport SEXP _sonicray_cpp_render_ambient_and_aovs(SEXP scene_xptrSEXP, SEXP lookfromSEXP, SEXP lookatSEXP, SEXP fov_degSEXP, SEXP widthSEXP, SEXP heightSEXP, SEXP samplesSEXP, SEXP clamp_valSEXP, SEXP sky_highSEXP, SEXP sky_lowSEXP, SEXP ambient_intensitySEXP, SEXP seedSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -139,13 +175,17 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< int >::type height(heightSEXP);
     Rcpp::traits::input_parameter< int >::type samples(samplesSEXP);
     Rcpp::traits::input_parameter< double >::type clamp_val(clamp_valSEXP);
-    rcpp_result_gen = Rcpp::wrap(cpp_render_ambient_and_aovs(scene_xptr, lookfrom, lookat, fov_deg, width, height, samples, clamp_val));
+    Rcpp::traits::input_parameter< NumericVector >::type sky_high(sky_highSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type sky_low(sky_lowSEXP);
+    Rcpp::traits::input_parameter< double >::type ambient_intensity(ambient_intensitySEXP);
+    Rcpp::traits::input_parameter< int >::type seed(seedSEXP);
+    rcpp_result_gen = Rcpp::wrap(cpp_render_ambient_and_aovs(scene_xptr, lookfrom, lookat, fov_deg, width, height, samples, clamp_val, sky_high, sky_low, ambient_intensity, seed));
     return rcpp_result_gen;
 END_RCPP
 }
 // cpp_render_multilight_batch
-NumericVector cpp_render_multilight_batch(SEXP scene_xptr, NumericVector lookfrom, NumericVector lookat, double fov_deg, int width, int height, int samples, int max_bounces, double clamp_val, NumericMatrix light_pos_r_intensity);
-RcppExport SEXP _sonicray_cpp_render_multilight_batch(SEXP scene_xptrSEXP, SEXP lookfromSEXP, SEXP lookatSEXP, SEXP fov_degSEXP, SEXP widthSEXP, SEXP heightSEXP, SEXP samplesSEXP, SEXP max_bouncesSEXP, SEXP clamp_valSEXP, SEXP light_pos_r_intensitySEXP) {
+NumericVector cpp_render_multilight_batch(SEXP scene_xptr, NumericVector lookfrom, NumericVector lookat, double fov_deg, int width, int height, int samples, int max_bounces, double clamp_val, NumericMatrix light_pos_r_intensity, int seed);
+RcppExport SEXP _sonicray_cpp_render_multilight_batch(SEXP scene_xptrSEXP, SEXP lookfromSEXP, SEXP lookatSEXP, SEXP fov_degSEXP, SEXP widthSEXP, SEXP heightSEXP, SEXP samplesSEXP, SEXP max_bouncesSEXP, SEXP clamp_valSEXP, SEXP light_pos_r_intensitySEXP, SEXP seedSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -159,7 +199,8 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< int >::type max_bounces(max_bouncesSEXP);
     Rcpp::traits::input_parameter< double >::type clamp_val(clamp_valSEXP);
     Rcpp::traits::input_parameter< NumericMatrix >::type light_pos_r_intensity(light_pos_r_intensitySEXP);
-    rcpp_result_gen = Rcpp::wrap(cpp_render_multilight_batch(scene_xptr, lookfrom, lookat, fov_deg, width, height, samples, max_bounces, clamp_val, light_pos_r_intensity));
+    Rcpp::traits::input_parameter< int >::type seed(seedSEXP);
+    rcpp_result_gen = Rcpp::wrap(cpp_render_multilight_batch(scene_xptr, lookfrom, lookat, fov_deg, width, height, samples, max_bounces, clamp_val, light_pos_r_intensity, seed));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -169,11 +210,13 @@ static const R_CallMethodDef CallEntries[] = {
     {"_sonicray_cpp_comp_story_length", (DL_FUNC) &_sonicray_cpp_comp_story_length, 6},
     {"_sonicray_cpp_comp_film", (DL_FUNC) &_sonicray_cpp_comp_film, 13},
     {"_sonicray_cpp_comp_describe", (DL_FUNC) &_sonicray_cpp_comp_describe, 7},
+    {"_sonicray_cpp_film", (DL_FUNC) &_sonicray_cpp_film, 9},
+    {"_sonicray_cpp_bake_light", (DL_FUNC) &_sonicray_cpp_bake_light, 7},
     {"_sonicray_cpp_vertex_normals", (DL_FUNC) &_sonicray_cpp_vertex_normals, 2},
     {"_sonicray_cpp_metal_device_info", (DL_FUNC) &_sonicray_cpp_metal_device_info, 0},
     {"_sonicray_cpp_upload_scene", (DL_FUNC) &_sonicray_cpp_upload_scene, 10},
-    {"_sonicray_cpp_render_ambient_and_aovs", (DL_FUNC) &_sonicray_cpp_render_ambient_and_aovs, 8},
-    {"_sonicray_cpp_render_multilight_batch", (DL_FUNC) &_sonicray_cpp_render_multilight_batch, 10},
+    {"_sonicray_cpp_render_ambient_and_aovs", (DL_FUNC) &_sonicray_cpp_render_ambient_and_aovs, 12},
+    {"_sonicray_cpp_render_multilight_batch", (DL_FUNC) &_sonicray_cpp_render_multilight_batch, 11},
     {NULL, NULL, 0}
 };
 

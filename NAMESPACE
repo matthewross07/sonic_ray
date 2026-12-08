@@ -1,11 +1,13 @@
 useDynLib(sonicray, .registration = TRUE)
 importFrom(Rcpp, evalCpp)
 S3method(print, sonicray_demo_data)
+S3method(print, sonicray_place)
 export(
   sr_metal_available, sr_device_info, sr_doctor, sr_intake, sr_presets,
   sr_mesh_from_heightfield, sr_upload_mesh, sr_render_light_layers, sr_parity_check,
   sr_project, sr_sample_texture,
   sr_water_preset, sr_mesh_append, sr_sphere_mesh, sr_paint_albedo,
   sr_still, sr_sheet, sr_compose,
+  sr_place, sr_terrain, sr_tour, sr_film, sr_photo, sr_world, sr_critique,
   sr_demo_data, sr_demo
 )

@@ -7,7 +7,7 @@
 
 #' Render all light layers (Ambient + AOVs + Sun Arc + Sonde/WQP Multi-Light Batches) on Metal GPU
 #'
-#' @param gpu_scene A `sonicray_gpu_scene` returned by [sr_upload_scene()].
+#' @param gpu_scene A `sonicray_gpu_scene` returned by [sr_upload_mesh()].
 #' @param light_table Data frame of lights with columns `name`, `x`, `y`, `z`, `r`, `intensity`.
 #' @param lookfrom,lookat Camera 3-vectors in scene coordinates (the defaults frame the Cache la Poudre scene; set your own).
 #' @param fov Vertical field-of-view in degrees (default 22.8).
@@ -16,6 +16,9 @@
 #' @param max_bounces Surface vertices per path with next-event estimation (1 = direct light only, 4 = three indirect bounces).
 #' @param clamp Per-sample brightness clamp (fireflies); the CPU film pipeline used 12, which also clips genuine near-light highlights.
 #' @param batch_size Number of lights evaluated simultaneously per BVH traversal (1..32, default 16).
+#' @param sky_high,sky_low Linear RGB of the sky straight up and straight down; the ambient layer blends between them. The default is the night blue of the Poudre film.
+#' @param ambient_intensity,ambient_clamp Brightness of the sky, and the per-sample clamp of the ambient layer.
+#' @param seed Noise pattern. Keep one value for a still camera; pass the frame number for a moving one, or the noise sticks to the screen.
 #' @param out_dir Optional directory to write `.f32` layer files compatible with `02_compose_video.py`.
 #' @export
 sr_render_light_layers <- function(
@@ -31,7 +34,12 @@ sr_render_light_layers <- function(
   max_bounces = 4L,
   clamp      = 50,
   batch_size = 16L,
-  out_dir    = NULL
+  out_dir    = NULL,
+  sky_high   = c(0.043, 0.094, 0.251),
+  sky_low    = sky_high,
+  ambient_intensity = 1,
+  ambient_clamp = 4,
+  seed       = 0L
 ) {
   stopifnot(inherits(gpu_scene, "sonicray_gpu_scene"))
   if (!is.null(out_dir)) dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
@@ -46,7 +54,11 @@ sr_render_light_layers <- function(
     width      = width,
     height     = height,
     samples    = amb_spp,
-    clamp_val  = 4.0
+    clamp_val  = ambient_clamp,
+    sky_high   = sky_high,
+    sky_low    = sky_low,
+    ambient_intensity = ambient_intensity,
+    seed       = 1337L + as.integer(seed)
   )
 
   if (!is.null(out_dir)) {
@@ -78,7 +90,8 @@ sr_render_light_layers <- function(
       samples               = light_spp,
       max_bounces           = max_bounces,
       clamp_val             = clamp,
-      light_pos_r_intensity = mat
+      light_pos_r_intensity = mat,
+      seed                  = 4242L + as.integer(seed)
     )
 
     for (k in seq_len(nrow(sub))) {

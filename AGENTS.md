@@ -8,6 +8,18 @@ Read this before you touch the code or render anything. I wrote it so that you a
 render each light once on the GPU (R package, `sr_render_light_layers`), then a GPU compositor (`sr_compose`, C++ + Metal, one process) re-times, re-colours and encodes in seconds.
 Colours, timing and length are cheap to change; terrain, camera and lights are not (they need new layers). Apple Silicon Mac only.
 
+## 0. Pick the right tool
+| The user wants | Use | Takes |
+|---|---|---|
+| **a real place people can explore**, or anything to share by link or phone | `sr_place()` then `sr_world()`: one HTML file, opens anywhere, no Mac needed to view it | seconds |
+| a film of a real place in daylight | `sr_place()` then `sr_film()` | seconds |
+| a film of many individual lights (sensors, samples) | the light-layer pipeline, below | about a minute |
+
+For the first two, start on the defaults and show the result; sections 1 to 3 are for light-layer films.
+
+**Do not make boring things.** Before choosing a camera, a colour or a word, read [docs/MAKE_IT_BEAUTIFUL.md](docs/MAKE_IT_BEAUTIFUL.md) (one page). At the least:
+write the surprise in one sentence before you render; keep the sun low and to the side; drift the camera slowly; use three colours at most, each meaning one thing; almost no words; under 60 seconds; and **look at stills yourself, and fix what is dull, before you show the user**. Act on what `sr_critique()` prints, or tell the user why not.
+
 ## 1. Before you render, ASK THE USER
 Do not pick design values silently. Ask these (run `sr_intake()` to print them with defaults and costs; `sr_intake(json = TRUE)` for machine-readable). Accept "defaults" as an answer.
 
@@ -35,6 +47,15 @@ Show the user a **quick sheet** (`sr_sheet()`) or a draft before any slow render
 
 ## 3. Workflow
 ```r
+p <- sr_place(36.10, -112.10, km = 18, name = "Grand Canyon")   # anywhere on Earth; sr_terrain() for your own grid
+sr_photo(p, "look.png", t = 14)                                # look first
+sr_world(p, "canyon.html")                                     # points = data.frame(lat, lon, label, color) marks sites
+sr_film(p, "canyon.mp4", quality = "draft")                    # draft, review, final, 4k
+tour <- sr_tour(p, stops = data.frame(t = c(0, 20, 40), az = c(200, 180, 160), el = c(18, 30, 20), dist = c(.8, 1, .7), hour = c(7, 10, 17.5), text = c("", "Eight words at most", "")))
+```
+`sr_film()` and `sr_world()` follow the same tour. Show the place's `$credit` wherever a film is shown: the data licences require it (pages carry it under About).
+
+```r
 library(sonicray); sr_doctor()                 # fix anything it prints, then continue
 sr_demo("out", "draft")                        # synthetic end-to-end check (a few seconds)
 ```
@@ -53,9 +74,11 @@ Changing the narrative beyond what the data files control (sun, scans, seasons):
 | `R/` | scene upload, GPU path tracing (`sr_render_light_layers`), demo |
 | `src/`, `inst/metal/sonicray_pathtracer.metal` | Metal ray tracing bridge (Rcpp + Objective-C++) |
 | `src/comp_*.cpp`, `inst/metal/sonicray_comp.metal` | GPU compositor: engine, kernels, sparks, stories, the threaded film pipeline |
+| `R/place.R`, `R/film.R`, `R/world.R`, `src/film.cpp` | places, tours, daylight films, web pages, `sr_critique` |
+| `inst/web/world.html` | the web page. Its light numbers repeat `light_for()` and `fit_distance()` in `R/film.R`: change both |
 | `R/compose.R` | `sr_compose`, `sr_still`, `sr_sheet`, `sr_doctor`, `sr_intake`, `sr_presets` |
 | `docs/` | data guide, how it works, water rendering |
-| `tools/` | `make_rd.R` (help pages), `compare_pngs.R` (frame parity), `smoke_test.R`, `test_water.R` (closed-form water checks), `water_demo.R` |
+| `tools/` | `make_rd.R` (help pages), `compare_pngs.R` (frame parity), `smoke_test.R`, `test_place.R` (places, films, web pages), `test_water.R` (closed-form water checks), `water_demo.R` |
 
 ## 5. Traps that cost the most time
 - **Layers are baked**: terrain, texture, camera and light positions live inside the layers. Decide them before a final render.

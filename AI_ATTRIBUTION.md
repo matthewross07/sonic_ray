@@ -4,10 +4,10 @@
 
 | | |
 |---|---|
-| Model | Anthropic **Claude Sonnet 5.5** (`claude-sonnet-5-5`) |
+| Model | Anthropic **Claude Sonnet 5.5** (`claude-sonnet-5-5`) for versions 0.1 and 0.2; **Claude Opus 5.5** (`claude-opus-5-5`) for 0.3 (places, daylight films, web pages) |
 | Tool | Claude Code (desktop app, Code tab), running locally with file, shell and browser tools |
 | Effort setting | **high** (I confirm this; the model cannot read its own effort setting from inside a session) |
-| Period | October 2026 |
+| Period | October to December 2026 |
 | Git | Commits that Claude wrote carry a `Co-Authored-By: Claude Sonnet 5.5` trailer |
 
 **What we verified, and how.** Everything this repository calls "measured" ran on one machine (Apple M4 Pro, macOS 15.7) during development. Claude timed the 146 light-layer renders and the full film composites, compared the GPU compositor's frames with the original CPU compositor and with my earlier Python implementation (both outside this repository; `tools/compare_pngs.R` does the same kind of comparison on two folders of stills), and tested the install from GitHub into a fresh R library.

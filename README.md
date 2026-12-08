@@ -8,7 +8,7 @@ Render each light once on the GPU, then re-time, re-colour and re-cut the film i
 > possible from R. I am *super inspired* by all he has done. I am **not affiliated with him** and this repository contains **none of his code**: it is an independent implementation of the
 > same *idea* for Apple GPUs. If you want the full-featured CPU renderer, use rayrender. See [ACKNOWLEDGEMENTS.md](ACKNOWLEDGEMENTS.md).
 >
-> **I built this with AI.** I directed Anthropic's Claude Sonnet 5.5 (in Claude Code, effort high), and Claude wrote most of the code and docs. See [AI_ATTRIBUTION.md](AI_ATTRIBUTION.md).
+> **I built this with AI.** I directed Anthropic's Claude Sonnet 5.5 and Opus 5.5 (in Claude Code), and Claude wrote most of the code and docs. See [AI_ATTRIBUTION.md](AI_ATTRIBUTION.md).
 
 ## Install (Apple Silicon Mac, macOS 14+, R 4.3 or newer)
 
@@ -22,7 +22,20 @@ remotes::install_github("matthewross07/sonic_ray")
 ```
 Or run `./install.sh` from a clone, which does all of the above and then `sr_doctor()`.
 
-## Try it (a few seconds, no data needed)
+## Any place on Earth, in three lines
+
+```r
+library(sonicray)
+p <- sr_place(36.10, -112.10, km = 18, name = "Grand Canyon")   # real elevation and a satellite image
+sr_world(p, "canyon.html")     # a 3D page anyone can open: about 1 MB, any phone or computer, no internet needed
+sr_film(p, "canyon.mp4", quality = "final")    # a 40 s path-traced film in 1080p, in under 20 s on an M4 Pro
+```
+You need a Mac to make the page, but not to look at it. The sun's shadows are path traced once and travel with the page, so people can turn the land, zoom, and drag the sun across the sky.
+`sr_terrain()` does the same with your own elevation grid, and `sr_tour()` lets you direct the camera.
+
+**[How to make it beautiful](docs/MAKE_IT_BEAUTIFUL.md)**: one page of rules, and `sr_critique()` points out what is dull before you render.
+
+## Try the light-layer demo (a few seconds, no data needed)
 
 ```r
 library(sonicray)
@@ -77,6 +90,7 @@ which design decisions I already settled (so you do not spend time re-debating t
 | | |
 |---|---|
 | [AGENTS.md](AGENTS.md) | the briefing for AI assistants (start here if you are one) |
+| [docs/MAKE_IT_BEAUTIFUL.md](docs/MAKE_IT_BEAUTIFUL.md) | one page on not being boring |
 | [docs/BRING_YOUR_OWN_DATA.md](docs/BRING_YOUR_OWN_DATA.md) | synthetic demo vs real data; file formats |
 | [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md) | design, measurements, known gaps |
 | [docs/WATER.md](docs/WATER.md) | 3D water rendering: when to use it (only when water is the subject), options, limits |

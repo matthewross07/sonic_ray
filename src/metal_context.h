@@ -85,5 +85,7 @@ struct SonicrayScene {
     uint32_t                      num_triangles;
     bool                          has_water = false;
     HostWaterUniforms             water{};
+    id<MTLComputePipelineState>   frame_pipeline = nil;   // made on first use by src/film.cpp
+    id<MTLComputePipelineState>   bake_pipeline  = nil;
 };
 #endif

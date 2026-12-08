@@ -10,6 +10,12 @@
 
 using namespace Rcpp;
 
+static void finish(id<MTLCommandBuffer> cmd) {
+    [cmd commit];
+    [cmd waitUntilCompleted];
+    if (cmd.status == MTLCommandBufferStatusError) stop(std::string("The GPU could not finish this render: ") + (cmd.error ? [[cmd.error localizedDescription] UTF8String] : "unknown error"));
+}
+
 // Helper to build a hardware MTLAccelerationStructure once on the GPU
 static id<MTLAccelerationStructure> build_triangle_bvh(
     id<MTLDevice>       device,
@@ -43,8 +49,7 @@ static id<MTLAccelerationStructure> build_triangle_bvh(
     id<MTLAccelerationStructureCommandEncoder> enc = [cmd accelerationStructureCommandEncoder];
     [enc buildAccelerationStructure:accel descriptor:desc scratchBuffer:scratch scratchBufferOffset:0];
     [enc endEncoding];
-    [cmd commit];
-    [cmd waitUntilCompleted];
+    finish(cmd);
     return accel;
 }
 
@@ -79,6 +84,7 @@ SEXP cpp_upload_scene(
     std::string   metal_shader_src,
     NumericVector water = NumericVector::create()   // empty = no water; else (level, ior, roughness, cutaway, sigma_t[3], sigma_s[3]) per scene unit
 ) {
+    @autoreleasepool {   // R never drains one itself, so command buffers (and every buffer they hold) would pile up
     id<MTLDevice> dev = MTLCreateSystemDefaultDevice();
     if (!dev || ![dev supportsRaytracing]) {
         stop("sonicray requires an Apple Silicon GPU with Metal Ray Tracing support.");
@@ -173,6 +179,7 @@ SEXP cpp_upload_scene(
         for (int k = 0; k < 3; ++k) { w.bmin[k] = lo[k] - (k == 1 ? 1e-3f : 0.0f); w.bmax[k] = hi[k]; }
     }
     return XPtr<SonicrayScene>(sc, true);
+    }
 }
 
 // Helper to compute camera basis vectors matching rayrender / sonicray convention
@@ -236,16 +243,18 @@ List cpp_render_ambient_and_aovs(
     int           width,
     int           height,
     int           samples,
-    double        clamp_val
+    double        clamp_val,
+    NumericVector sky_high = NumericVector::create(0.043, 0.094, 0.251),
+    NumericVector sky_low  = NumericVector::create(0.043, 0.094, 0.251),
+    double        ambient_intensity = 1.0,
+    int           seed = 1337
 ) {
+    @autoreleasepool {   // R never drains one itself, so command buffers (and every buffer they hold) would pile up
     XPtr<SonicrayScene> sc(scene_xptr);
     size_t npix = (size_t)width * (size_t)height;
 
     HostCameraUniforms cam = make_host_camera(
-        lookfrom, lookat, fov_deg, width, height, samples, 1, 1337, clamp_val,
-        NumericVector::create(0.043, 0.094, 0.251),
-        NumericVector::create(0.043, 0.094, 0.251),
-        1.0, 0
+        lookfrom, lookat, fov_deg, width, height, samples, 1, seed, clamp_val, sky_high, sky_low, ambient_intensity, 0
     );
 
     id<MTLBuffer> b_amb  = [sc->device newBufferWithLength:npix * sizeof(PackedFloat3) options:MTLResourceStorageModeShared];
@@ -280,8 +289,7 @@ List cpp_render_ambient_and_aovs(
     MTLSize tg   = MTLSizeMake(8, 8, 1);
     [enc dispatchThreads:grid threadsPerThreadgroup:tg];
     [enc endEncoding];
-    [cmd commit];
-    [cmd waitUntilCompleted];
+    finish(cmd);
 
     const float* p_amb  = (const float*)[b_amb contents];
     const float* p_mask = (const float*)[b_mask contents];
@@ -300,6 +308,7 @@ List cpp_render_ambient_and_aovs(
         _["riv"]    = NumericVector(p_riv,  p_riv  + npix * 2),
         _["water_depth"] = NumericVector(p_wdep, p_wdep + npix)
     );
+    }
 }
 
 // [[Rcpp::export]]
@@ -313,15 +322,17 @@ NumericVector cpp_render_multilight_batch(
     int           samples,
     int           max_bounces,
     double        clamp_val,
-    NumericMatrix light_pos_r_intensity // K x 5: (x, y, z, radius, intensity)
+    NumericMatrix light_pos_r_intensity, // K x 5: (x, y, z, radius, intensity)
+    int           seed = 4242
 ) {
+    @autoreleasepool {   // R never drains one itself, so command buffers (and every buffer they hold) would pile up
     XPtr<SonicrayScene> sc(scene_xptr);
     int K = light_pos_r_intensity.nrow();
     if (K <= 0 || K > 32) stop("Batch size K must be in 1..32.");
     size_t npix = (size_t)width * (size_t)height;
 
     HostCameraUniforms cam = make_host_camera(
-        lookfrom, lookat, fov_deg, width, height, samples, max_bounces, 4242, clamp_val,
+        lookfrom, lookat, fov_deg, width, height, samples, max_bounces, seed, clamp_val,
         NumericVector::create(0, 0, 0), NumericVector::create(0, 0, 0), 0.0, K
     );
 
@@ -358,9 +369,9 @@ NumericVector cpp_render_multilight_batch(
     MTLSize tg   = MTLSizeMake(8, 8, 1);
     [enc dispatchThreads:grid threadsPerThreadgroup:tg];
     [enc endEncoding];
-    [cmd commit];
-    [cmd waitUntilCompleted];
+    finish(cmd);
 
     const float* p_out = (const float*)[b_out contents];
     return NumericVector(p_out, p_out + (size_t)K * npix * 3);
+    }
 }

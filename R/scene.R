@@ -52,17 +52,23 @@ sr_mesh_from_heightfield <- function(H, xr, zr, y0 = min(H), vexag = 1) {
 #'   `absorption` (RGB per unit; or `kd` to use one value for all three), `scattering` (RGB per unit), `metres_per_unit` (scene units to metres, 1:
 #'   coefficients are taken per scene unit; for terrain scenes with 1 unit = 1 km and vertical exaggeration v use `1000 / v` and give coefficients per metre).
 #'   With `water = NULL` (the default) the water code is compiled out and costs nothing.
+#' @param river optional array (h x w x 2, same h and w as `albedo`) in [0, 1]: the river mask (first slice = highlighted river, second = all water). It comes back as `aovs$riv`.
 #' @return a `sonicray_gpu_scene`.
 #' @export
-sr_upload_mesh <- function(mesh, albedo, water = NULL) {
+sr_upload_mesh <- function(mesh, albedo, water = NULL, river = NULL) {
   shader_path <- system.file("metal", "sonicray_pathtracer.metal", package = "sonicray")
   if (!nzchar(shader_path)) shader_path <- file.path("inst", "metal", "sonicray_pathtracer.metal")
   src <- paste(readLines(shader_path, warn = FALSE), collapse = "\n")
   d <- dim(albedo); th <- d[1]; tw <- d[2]
   rgba <- array(1, c(4, tw, th))                                   # channel fastest, then x, then y (row-major image)
   for (k in 1:3) rgba[k, , ] <- t(albedo[, , k])
+  rg <- numeric(tw * th * 2)
+  if (!is.null(river)) {
+    if (!identical(as.integer(dim(river)), as.integer(c(th, tw, 2L)))) stop("`river` must be a ", th, " x ", tw, " x 2 array, the same size as `albedo`")
+    rg <- as.numeric(aperm(river, c(3, 2, 1)))
+  }
   xptr <- cpp_upload_scene(mesh$vertices, mesh$normals, mesh$uvs, mesh$indices, as.numeric(rgba), as.integer(tw), as.integer(th),
-                           rep(0, tw * th * 2), src, water_vector(water))
+                           rg, src, water_vector(water))
   structure(list(gpu_handle = xptr, n_vertices = nrow(mesh$vertices), n_triangles = nrow(mesh$indices), tex_dims = c(tw, th), water = water),
             class = "sonicray_gpu_scene")
 }
