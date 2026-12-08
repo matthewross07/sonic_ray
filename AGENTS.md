@@ -17,6 +17,13 @@ Colours, timing and length are cheap to change; terrain, camera and lights are n
 
 For the first two, start on the defaults and show the result; sections 1 to 3 are for light-layer films.
 
+> **WARNING: DO NOT RENDER IN 4K. 2K (2560x1440) is plenty, and it is the limit.**
+> 4K takes forever: four times the work of 1080p on every frame, with huge files. With many lights, shadows and reflections it is far worse: one 90-second film of fireworks was still rendering in 4K after 12 minutes, when its low-resolution draft had taken 24 seconds.
+> - Draft small, show the user, then render the final **once**, at 1080p or 2K.
+> - This covers **every** render: `sr_film()`, light layers, and any renderer or script you write yourself.
+> - Never choose 4K on your own, and "maximum beauty", "best quality" or "final" does **not** mean 4K. Spend the time on light, colour and motion instead.
+> - Only if the user asks for 4K by name: time about 30 finished frames, tell them how long the whole film will take, suggest 2K, and wait for a yes.
+
 **Do not make boring things.** Before choosing a camera, a colour or a word, read [docs/MAKE_IT_BEAUTIFUL.md](docs/MAKE_IT_BEAUTIFUL.md) (one page). At the least:
 write the surprise in one sentence before you render; keep the sun low and to the side; drift the camera slowly; use three colours at most, each meaning one thing; almost no words; under 60 seconds; and **look at stills yourself, and fix what is dull, before you show the user**. Act on what `sr_critique()` prints, or tell the user why not.
 
@@ -25,7 +32,7 @@ Do not pick design values silently. Ask these (run `sr_intake()` to print them w
 
 1. **Data**: synthetic demo or real? If real: which sensors/samples, what coordinates, what time range maps to the film?
 2. **Purpose and length**: slide, web, large screen? How many seconds?
-3. **Quality**: `draft` (960x540) -> `review` (1280x720) -> `final` (1920x1080). Start at draft.
+3. **Quality**: `draft` (960x540) -> `review` (1280x720) -> `final` (1920x1080). Start at draft. 2K is the most anyone needs; **do not offer 4K**.
 4. **Colours**: a colour for each of up to 3 measured parameters, sensor beacons, terrain glow. Colour-blind-safe needed?
 5. **Water**: is the water itself the subject, or are rivers and lakes only map features? (default: map features, **do not enable the water volume**; see `docs/WATER.md`)
 6. **Look**: night only (default) or also sunrise/sky? Stars? On-screen text? (default: **no text**, the presenter narrates)
@@ -50,7 +57,7 @@ Show the user a **quick sheet** (`sr_sheet()`) or a draft before any slow render
 p <- sr_place(36.10, -112.10, km = 18, name = "Grand Canyon")   # anywhere on Earth; sr_terrain() for your own grid
 sr_photo(p, "look.png", t = 14)                                # look first
 sr_world(p, "canyon.html")                                     # points = data.frame(lat, lon, label, color) marks sites
-sr_film(p, "canyon.mp4", quality = "draft")                    # draft, review, final, 4k
+sr_film(p, "canyon.mp4", quality = "draft")                    # draft, review, final, 2k (never 4k unless asked: see section 0)
 tour <- sr_tour(p, stops = data.frame(t = c(0, 20, 40), az = c(200, 180, 160), el = c(18, 30, 20), dist = c(.8, 1, .7), hour = c(7, 10, 17.5), text = c("", "Eight words at most", "")))
 ```
 `sr_film()` and `sr_world()` follow the same tour. Show the place's `$credit` wherever a film is shown: the data licences require it (pages carry it under About).

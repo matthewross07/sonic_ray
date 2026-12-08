@@ -46,18 +46,18 @@ frame_table <- function(place, tour, t, aspect) {                               
   u <- cbind(r[, 2]*f[, 3] - r[, 3]*f[, 2], r[, 3]*f[, 1] - r[, 1]*f[, 3], r[, 1]*f[, 2] - r[, 2]*f[, 1]); s <- sun_at(place$lat, tour$day, p$hour); L <- light_for(s[, 2]); z <- rep(0, n)
   out <- cbind(cam$from, FOV*pi/180, f, aspect, r, z, u, z, s, .018, L$sun, 1.05, L$hi, .004, L$lo, z, L$bg_hi, z, L$bg_lo, z, matrix(c(.10, .42, .85, 0), n, 4, byrow = TRUE)); dimnames(out) <- NULL; stopifnot(ncol(out) == 44); out
 }
-film_size <- list(draft = c(960L, 540L, 8L), review = c(1280L, 720L, 8L), final = c(1920L, 1080L, 16L), `4k` = c(3840L, 2160L, 16L))
+film_size <- list(draft = c(960L, 540L, 8L), review = c(1280L, 720L, 8L), final = c(1920L, 1080L, 16L), `2k` = c(2560L, 1440L, 16L), `4k` = c(3840L, 2160L, 16L))
 
 #' Make a path-traced film of a place
 #'
 #' Every frame goes from the graphics chip straight to the video encoder, so nothing is written to disk except the film.
 #' @param place from [sr_place()] or [sr_terrain()]. @param file the .mp4 to write (an existing file is never replaced).
-#' @param tour a camera path from [sr_tour()]. @param quality "draft" (960 x 540), "review" (1280 x 720), "final" (1920 x 1080) or "4k".
+#' @param tour a camera path from [sr_tour()]. @param quality "draft" (960 x 540), "review" (1280 x 720), "final" (1920 x 1080), "2k" (2560 x 1440, plenty for almost anything) or "4k" (very slow: avoid).
 #' @param fps frames per second. @param samples rays per pixel (default depends on quality).
 #' @return invisibly, the path of the film.
 #' @export
-sr_film <- function(place, file, tour = sr_tour(place), quality = c("draft", "review", "final", "4k"), fps = 30, samples = NULL) {
-  stopifnot(inherits(place, "sonicray_place"), inherits(tour, "sonicray_tour")); q <- film_size[[match.arg(quality)]]; if (!is.null(samples)) q[3] <- as.integer(samples)
+sr_film <- function(place, file, tour = sr_tour(place), quality = c("draft", "review", "final", "2k", "4k"), fps = 30, samples = NULL) {
+  stopifnot(inherits(place, "sonicray_place"), inherits(tour, "sonicray_tour")); quality <- match.arg(quality); q <- film_size[[quality]]; if (quality == "4k") message("WARNING: 4k is very slow and makes huge files. \"2k\" is plenty for almost anything."); if (!is.null(samples)) q[3] <- as.integer(samples)
   file <- path.expand(file); if (file.exists(file)) stop(file, " already exists; choose a new name"); ff <- Sys.which("ffmpeg"); if (!nzchar(ff)) stop("ffmpeg is needed to write films: brew install ffmpeg")
   critique(place, tour, film = TRUE); t <- seq(0, max(tour$stops$t), by = 1/fps); g <- gpu_of(place); t0 <- proc.time()[3]; done <- FALSE; tmp <- paste0(file, ".part.mp4"); on.exit(if (!done) unlink(tmp))
   cmd <- sprintf("%s -v error -y -f rawvideo -pix_fmt rgba -s %dx%d -r %s -i - -vf scale=out_color_matrix=bt709:out_range=tv -colorspace bt709 -color_primaries bt709 -color_trc bt709 -c:v libx264 -preset veryfast -crf 17 -pix_fmt yuv420p -movflags +faststart %s", shQuote(ff), q[1], q[2], format(fps), shQuote(tmp))
